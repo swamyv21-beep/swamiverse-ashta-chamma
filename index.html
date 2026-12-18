@@ -6,7 +6,7 @@
   <meta name="theme-color" content="#7a4424" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-  <title>SwamiVerse Presents: అష్ట చెమ్మా V6 (No-Firebase Online Multiplayer)</title>
+  <title>SwamiVerse Presents: అష్ట చెమ్మా V7 (No-Firebase Online Multiplayer)</title>
   <link rel="manifest" href="manifest.json" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -470,7 +470,7 @@
     <div class="brand">
       <div class="brand-badge">అ</div>
       <div class="brand-text">
-        <h1>అష్ట చెమ్మా V6</h1>
+        <h1>అష్ట చెమ్మా V7</h1>
         <span>SwamiVerse • Mobile • Laptop • TV</span>
       </div>
     </div>
@@ -488,7 +488,7 @@
     <!-- Setup Screen -->
     <section id="setup-screen" class="card">
       <div class="setup-title">
-        <h2>స్వామి వర్స్ అష్ట చెమ్మా V6</h2>
+        <h2>స్వామి వర్స్ అష్ట చెమ్మా V7</h2>
         <p>మొబైల్ • ల్యాప్‌టాప్ • స్మార్ట్ TV ఫుల్-స్క్రీన్ & రిమోట్ కీబోర్డ్ సపోర్ట్</p>
       </div>
 
@@ -1757,7 +1757,20 @@
         onlinePlayers = [{ peerId: peerId, name: myName, isHost: true }];
 
         setOnlineStatus("⏳ రూమ్ క్రియేట్ అవుతోంది...");
-        peer = new Peer(peerId);
+        peer = new Peer(peerId, {
+          debug: 0,
+          config: {
+            iceServers: [
+              { urls: 'stun:stun.l.google.com:19302' },
+              { urls: 'stun:stun1.l.google.com:19302' },
+              { urls: 'stun:global.stun.twilio.com:3478' }
+            ]
+          }
+        });
+        peer.on("disconnected", () => {
+          setOnlineStatus("⚠️ నెట్‌వర్క్ డ్రాప్ అయింది — రీ-కనెక్ట్ అవుతోంది...");
+          try { if (peer && !peer.destroyed) peer.reconnect(); } catch (e) {}
+        });
 
         peer.on("open", () => {
           if (codeEl) codeEl.textContent = code;
@@ -1807,7 +1820,14 @@
         });
 
         peer.on("error", err => {
-          setOnlineStatus(`⚠️ కనెక్షన్ ఎర్రర్: ${err?.type || "మళ్ళీ ప్రయత్నించండి"}`);
+          const t = err?.type || "unknown";
+          if (t === "network" || t === "server-error") {
+            setOnlineStatus("⚠️ నెట్‌వర్క్ సమస్య! దయచేసి ఇంటర్నెట్ చెక్ చేసి 'రూమ్ క్రియేట్ చేయి' మళ్ళీ నొక్కండి.");
+          } else if (t === "unavailable-id") {
+            setOnlineStatus("⚠️ ఈ కోడ్ వాడుకలో ఉంది — మళ్ళీ 'రూమ్ క్రియేట్ చేయి' నొక్కండి.");
+          } else {
+            setOnlineStatus(`⚠️ కనెక్షన్ ఎర్రర్ (${t}) — మళ్ళీ ప్రయత్నించండి.`);
+          }
         });
       });
 
@@ -1828,7 +1848,20 @@
         const myName = (typeof setupState !== "undefined" && setupState.players?.[0]?.name) || "ఆటగాడు 2";
 
         setOnlineStatus(`⏳ రూమ్ ${code} కు కనెక్ట్ అవుతోంది...`);
-        peer = new Peer();
+        peer = new Peer({
+          debug: 0,
+          config: {
+            iceServers: [
+              { urls: 'stun:stun.l.google.com:19302' },
+              { urls: 'stun:stun1.l.google.com:19302' },
+              { urls: 'stun:global.stun.twilio.com:3478' }
+            ]
+          }
+        });
+        peer.on("disconnected", () => {
+          setOnlineStatus("⚠️ నెట్‌వర్క్ డ్రాప్ అయింది — రీ-కనెక్ట్ అవుతోంది...");
+          try { if (peer && !peer.destroyed) peer.reconnect(); } catch (e) {}
+        });
 
         peer.on("open", () => {
           hostConn = peer.connect("swamiverse-ac-" + code);
@@ -1874,7 +1907,14 @@
         });
 
         peer.on("error", err => {
-          setOnlineStatus(`⚠️ రూమ్ ${code} దొరకలేదు లేదా ఎర్రర్ వచ్చింది.`);
+          const t = err?.type || "unknown";
+          if (t === "peer-unavailable") {
+            setOnlineStatus(`⚠️ రూమ్ ${code} ఆన్‌లైన్‌లో లేదు. Host స్క్రీన్‌లో రూమ్ ఓపెన్ ఉందా చెక్ చేయండి.`);
+          } else if (t === "network" || t === "server-error") {
+            setOnlineStatus(`⚠️ నెట్‌వర్క్ సమస్య — మళ్ళీ 'రూమ్‌లో జాయిన్ అవ్వు' నొక్కండి.`);
+          } else {
+            setOnlineStatus(`⚠️ రూమ్ ${code} కనెక్ట్ కాలేదు (${t}). మళ్ళీ ప్రయత్నించండి.`);
+          }
         });
       });
 
