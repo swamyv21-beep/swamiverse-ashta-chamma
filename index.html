@@ -6,7 +6,7 @@
   <meta name="theme-color" content="#7a4424" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-  <title>SwamiVerse Presents: అష్ట చెమ్మా V5 (No-Firebase Online Multiplayer)</title>
+  <title>SwamiVerse Presents: అష్ట చెమ్మా V6 (No-Firebase Online Multiplayer)</title>
   <link rel="manifest" href="manifest.json" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -470,7 +470,7 @@
     <div class="brand">
       <div class="brand-badge">అ</div>
       <div class="brand-text">
-        <h1>అష్ట చెమ్మా V5</h1>
+        <h1>అష్ట చెమ్మా V6</h1>
         <span>SwamiVerse • Mobile • Laptop • TV</span>
       </div>
     </div>
@@ -488,7 +488,7 @@
     <!-- Setup Screen -->
     <section id="setup-screen" class="card">
       <div class="setup-title">
-        <h2>స్వామి వర్స్ అష్ట చెమ్మా V5</h2>
+        <h2>స్వామి వర్స్ అష్ట చెమ్మా V6</h2>
         <p>మొబైల్ • ల్యాప్‌టాప్ • స్మార్ట్ TV ఫుల్-స్క్రీన్ & రిమోట్ కీబోర్డ్ సపోర్ట్</p>
       </div>
 
@@ -1847,7 +1847,9 @@
               updateLobbyPlayers();
             } else if (data.type === "start" && data.state) {
               G = data.state;
-              if (Array.isArray(data.players)) {
+              if (typeof data.yourIndex === "number") {
+                myOnlineIndex = data.yourIndex;
+              } else if (Array.isArray(data.players)) {
                 const idx = data.players.findIndex(p => p.peerId === (peer && peer.id));
                 myOnlineIndex = idx >= 0 ? idx : 1;
               } else {
@@ -1879,16 +1881,19 @@
       if (btnCopy) {
         btnCopy.addEventListener("click", () => {
           if (!onlineRoomCode) return;
-          navigator.clipboard?.writeText(onlineRoomCode).catch(() => {});
-          if (typeof showToast === "function") showToast(`కోడ్ కాపీ అయింది: ${onlineRoomCode}`);
+          const baseUrl = window.location.origin + window.location.pathname;
+          const joinUrl = `${baseUrl}?room=${onlineRoomCode}`;
+          navigator.clipboard?.writeText(joinUrl).catch(() => {});
+          if (typeof showToast === "function") showToast(`డైరెక్ట్ జాయిన్ లింక్ కాపీ అయింది! (${onlineRoomCode})`);
         });
       }
 
       if (btnShare) {
         btnShare.addEventListener("click", () => {
           if (!onlineRoomCode) return;
-          const url = window.location.href;
-          const msg = `🎲 SwamiVerse అష్ట చెమ్మా ఆడుదాం! నా రూమ్ కోడ్: ${onlineRoomCode} — లింక్: ${url}`;
+          const baseUrl = window.location.origin + window.location.pathname;
+          const joinUrl = `${baseUrl}?room=${onlineRoomCode}`;
+          const msg = `🎲 SwamiVerse అష్ట చెమ్మా ఆడుదాం!\nరూమ్ కోడ్: ${onlineRoomCode}\nడైరెక్ట్ జాయిన్ లింక్: ${joinUrl}`;
           window.open(`https://wa.me/?text=${encodeURIComponent(msg)}`, "_blank");
         });
       }
@@ -1917,7 +1922,19 @@
             startNewGame();
             document.getElementById("board-mode-badge").textContent =
               (G.mode === 7 ? "7×7 పెద్ద అష్ట చెమ్మా" : "5×5 చిన్న అష్ట చెమ్మా") + " • ఆన్‌లైన్ (మీరు P1 - Host)";
-            broadcastState({ type: "start", state: G, players: onlinePlayers });
+            peerConns.forEach((conn, i) => {
+              if (conn && conn.open) {
+                const pIdx = onlinePlayers.findIndex(p => p.peerId === conn.peer);
+                try {
+                  conn.send({
+                    type: "start",
+                    state: G,
+                    players: onlinePlayers,
+                    yourIndex: pIdx >= 0 ? pIdx : (i + 1)
+                  });
+                } catch (e) {}
+              }
+            });
           }
         });
       }
@@ -1983,6 +2000,41 @@
         btn.addEventListener("click", () => setPlayModeSection(btn.dataset.playmode));
       });
     });
+</script>
+<script>
+    // ---------- Direct Link Auto-Join (?room=CODE) ----------
+    function checkAutoJoinRoom() {
+      try {
+        const params = new URLSearchParams(window.location.search);
+        const room = (params.get("room") || "").trim().toUpperCase();
+        if (!room || room.length < 4) return;
+
+        if (typeof setPlayModeSection === "function") {
+          setPlayModeSection("online");
+        }
+        const inp = document.getElementById("join-room-input");
+        if (inp) inp.value = room;
+        setOnlineStatus(`⏳ లింక్ ద్వారా రూమ్ ${room} లో ఆటోమేటిక్‌గా జాయిన్ అవుతోంది...`);
+
+        const tryJoin = (attempts) => {
+          if (typeof Peer !== "undefined") {
+            const btnJoin = document.getElementById("btn-join-room");
+            if (btnJoin) btnJoin.click();
+          } else if (attempts > 0) {
+            setTimeout(() => tryJoin(attempts - 1), 350);
+          } else {
+            setOnlineStatus(`⚠️ PeerJS లోడ్ కాలేదు — రూమ్ కోడ్ ${room} ఎంటర్ చేసి జాయిన్ నొక్కండి.`);
+          }
+        };
+        setTimeout(() => tryJoin(12), 400);
+      } catch (e) {}
+    }
+
+    if (document.readyState === "loading") {
+      document.addEventListener("DOMContentLoaded", checkAutoJoinRoom);
+    } else {
+      checkAutoJoinRoom();
+    }
 </script>
 </body>
 </html>
