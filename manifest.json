@@ -1,7 +1,7 @@
 {
-  "name": "SwamiVerse Presents: అష్ట చెమ్మా (Ashta Chamma)",
+  "name": "SwamiVerse Presents: అష్ట చెమ్మా V4",
   "short_name": "అష్ట చెమ్మా",
-  "description": "Traditional Indian Ludo Game (5x5 & 7x7) with Telugu Voice, Custom Coins, Leaderboard & Mobile/Laptop/TV Support.",
+  "description": "Traditional Indian Ludo Game (5x5 & 7x7) with No-Firebase Online Multiplayer (PeerJS), Telugu Voice, Custom Coins, Leaderboard & Mobile/Laptop/TV Support.",
   "start_url": "./index.html",
   "display": "standalone",
   "background_color": "#4e2a15",

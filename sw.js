@@ -1,4 +1,4 @@
-const CACHE_NAME = 'swamiverse-ashta-chamma-v4';
+const CACHE_NAME = 'swamiverse-ashta-chamma-v4-peerjs';
 const ASSETS = [
   './',
   './index.html',
