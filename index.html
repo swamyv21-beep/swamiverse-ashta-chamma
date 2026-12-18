@@ -6,7 +6,7 @@
   <meta name="theme-color" content="#7a4424" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-  <title>SwamiVerse Presents: అష్ట చెమ్మా V7 (No-Firebase Online Multiplayer)</title>
+  <title>SwamiVerse Presents: అష్ట చెమ్మా V8 (No-Firebase Online Multiplayer)</title>
   <link rel="manifest" href="manifest.json" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -470,7 +470,7 @@
     <div class="brand">
       <div class="brand-badge">అ</div>
       <div class="brand-text">
-        <h1>అష్ట చెమ్మా V7</h1>
+        <h1>అష్ట చెమ్మా V8</h1>
         <span>SwamiVerse • Mobile • Laptop • TV</span>
       </div>
     </div>
@@ -488,7 +488,7 @@
     <!-- Setup Screen -->
     <section id="setup-screen" class="card">
       <div class="setup-title">
-        <h2>స్వామి వర్స్ అష్ట చెమ్మా V7</h2>
+        <h2>స్వామి వర్స్ అష్ట చెమ్మా V8</h2>
         <p>మొబైల్ • ల్యాప్‌టాప్ • స్మార్ట్ TV ఫుల్-స్క్రీన్ & రిమోట్ కీబోర్డ్ సపోర్ట్</p>
       </div>
 
@@ -613,7 +613,7 @@
   <!-- Rules Modal -->
   <div class="modal-backdrop" id="rules-modal">
     <div class="modal">
-      <h3>📖 ఆట నియమాలు (Rules V3)</h3>
+      <h3>📖 ఆట నియమాలు (Rules V8)</h3>
       <table>
         <thead>
           <tr><th>గవ్వల సంఖ్య</th><th>5×5 ఎంట్రీ (4 కాయిన్స్)</th><th>7×7 ఎంట్రీ (8 కాయిన్స్)</th></tr>
@@ -639,7 +639,7 @@
   <!-- Leaderboard & History Modal -->
   <div class="modal-backdrop" id="stats-modal">
     <div class="modal">
-      <h3>🏆 లీడర్‌బోర్డ్ & హిస్టరీ (V3)</h3>
+      <h3>🏆 లీడర్‌బోర్డ్ & హిస్టరీ (V8)</h3>
       <div class="tab-bar" id="lb-tabs">
         <button class="tab-btn active" data-tab="all">అన్నీ</button>
         <button class="tab-btn" data-tab="5">5×5</button>
@@ -668,21 +668,7 @@
   </div>
 
   <script>
-    // ---------- PWA Manifest ----------
-    (function setupManifest() {
-      const manifest = {
-        name: "SwamiVerse అష్ట చెమ్మా V3",
-        short_name: "అష్ట చెమ్మా",
-        start_url: ".",
-        display: "standalone",
-        background_color: "#4e2a15",
-        theme_color: "#7a4424",
-        icons: []
-      };
-      const blob = new Blob([JSON.stringify(manifest)], { type: 'application/json' });
-      const el = document.getElementById('pwa-manifest');
-      if (el) el.href = URL.createObjectURL(blob);
-    })();
+    // PWA manifest is served directly via manifest.json
 
     // ---------- 6 Custom Traditional Coins ----------
     const TOKEN_TYPES = [
@@ -859,7 +845,7 @@
       } else {
         try { localStorage.setItem(key, JSON.stringify(G)); } catch (e) {}
       }
-      if (!skipBroadcast && typeof window.__syncOnlineState === "function") {
+      if (!skipBroadcast && G && typeof window.__syncOnlineState === "function") {
         window.__syncOnlineState();
       }
     }
@@ -1633,8 +1619,8 @@
         startNewGame();
       });
       document.getElementById('btn-share-win').addEventListener('click', () => {
-        const txt = `🏆 SwamiVerse అష్ట చెమ్మా V3 (${G.mode}×${G.mode}) లో ${G.players[G.winner].name} గెలిచారు! చంపిన కాయిన్స్: ${G.players[G.winner].cuts}`;
-        if (navigator.share) navigator.share({ title: 'అష్ట చెమ్మా V3', text: txt }).catch(() => {});
+        const txt = `🏆 SwamiVerse అష్ట చెమ్మా V8 (${G.mode}×${G.mode}) లో ${G.players[G.winner].name} గెలిచారు! చంపిన కాయిన్స్: ${G.players[G.winner].cuts}`;
+        if (navigator.share) navigator.share({ title: 'అష్ట చెమ్మా V8', text: txt }).catch(() => {});
         else { navigator.clipboard?.writeText(txt); showToast('ఫలితం కాపీ అయింది!'); }
       });
 
@@ -1759,6 +1745,7 @@
         setOnlineStatus("⏳ రూమ్ క్రియేట్ అవుతోంది...");
         peer = new Peer(peerId, {
           debug: 0,
+          pingInterval: 5000,
           config: {
             iceServers: [
               { urls: 'stun:stun.l.google.com:19302' },
@@ -1792,7 +1779,7 @@
           conn.on("data", data => {
             if (!data) return;
             if (data.type === "join") {
-              const pid = conn.peer || ("guest-" + Date.now());
+              const pid = conn.peer || data.peerId || ("guest-" + Date.now());
               const existing = onlinePlayers.find(p => p.peerId === pid);
               if (!existing) {
                 const guestName = data.name && data.name.trim() ? data.name.trim() : `ఆటగాడు ${onlinePlayers.length + 1}`;
@@ -1850,6 +1837,7 @@
         setOnlineStatus(`⏳ రూమ్ ${code} కు కనెక్ట్ అవుతోంది...`);
         peer = new Peer({
           debug: 0,
+          pingInterval: 5000,
           config: {
             iceServers: [
               { urls: 'stun:stun.l.google.com:19302' },
@@ -1870,7 +1858,7 @@
             if (lobby) lobby.style.display = "block";
             if (btnStartOnline) btnStartOnline.style.display = "none";
             setOnlineStatus(`✅ రూమ్ ${code} లో జాయిన్ అయ్యారు! Host ఆట ప్రారంభించే వరకు వేచి ఉండండి.`);
-            hostConn.send({ type: "join", name: myName });
+            hostConn.send({ type: "join", name: myName, peerId: peer.id });
           });
 
           hostConn.on("data", data => {
@@ -1949,10 +1937,10 @@
       if (btnStartOnline) {
         btnStartOnline.addEventListener("click", () => {
           if (typeof setupState !== "undefined") {
-            onlinePlayers.forEach((op, idx) => {
-              if (setupState.players[idx]) {
-                setupState.players[idx].name = op.name;
-                setupState.players[idx].isAI = false;
+            setupState.players.forEach((sp, idx) => {
+              if (onlinePlayers[idx]) {
+                sp.name = onlinePlayers[idx].name;
+                sp.isAI = false;
               }
             });
             setupState.playerCount = Math.max(2, Math.min(4, onlinePlayers.length));
@@ -2054,12 +2042,16 @@
         }
         const inp = document.getElementById("join-room-input");
         if (inp) inp.value = room;
-        setOnlineStatus(`⏳ లింక్ ద్వారా రూమ్ ${room} లో ఆటోమేటిక్‌గా జాయిన్ అవుతోంది...`);
+        if (typeof setOnlineStatus === "function") setOnlineStatus(`⏳ లింక్ ద్వారా రూమ్ ${room} లో ఆటోమేటిక్‌గా జాయిన్ అవుతోంది...`);
 
         const tryJoin = (attempts) => {
           if (typeof Peer !== "undefined") {
             const btnJoin = document.getElementById("btn-join-room");
             if (btnJoin) btnJoin.click();
+            try {
+              const cleanUrl = window.location.origin + window.location.pathname;
+              window.history.replaceState({}, document.title, cleanUrl);
+            } catch (e) {}
           } else if (attempts > 0) {
             setTimeout(() => tryJoin(attempts - 1), 350);
           } else {
