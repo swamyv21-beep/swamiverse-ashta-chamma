@@ -1604,7 +1604,10 @@
     function updateLobbyPlayers() {
       const el = document.getElementById("lobby-players");
       if (!el) return;
-      el.innerHTML = "చేరినవారు: " + onlinePlayers.map((p, i) => `<strong>${p.name}</strong>${i === 0 ? " (Host)" : ""}`).join(" • ");
+      const count = onlinePlayers.length;
+      const maxP = (typeof setupState !== "undefined" && setupState.playerCount) ? setupState.playerCount : 4;
+      const listHtml = onlinePlayers.map((p, i) => `<strong>${p.name}</strong>${i === 0 ? " (Host)" : ""}`).join(" • ");
+      el.innerHTML = `<div style="margin-bottom:4px; color:var(--gold); font-weight:700;">👥 రూమ్ కౌంట్: ${count}/${maxP} మంది చేరారు</div>చేరినవారు: ${listHtml || "ఇంకా ఎవరూ లేరు"}`;
     }
 
     function broadcastState(payload) {
@@ -1650,7 +1653,7 @@
         isHost = true;
         onlineRoomCode = code;
         const myName = (typeof setupState !== "undefined" && setupState.players?.[0]?.name) || "ఆటగాడు 1";
-        onlinePlayers = [{ name: myName, isHost: true }];
+        onlinePlayers = [{ peerId: peerId, name: myName, isHost: true }];
 
         setOnlineStatus("⏳ రూమ్ క్రియేట్ అవుతోంది...");
         peer = new Peer(peerId);
@@ -1666,15 +1669,25 @@
 
         peer.on("connection", conn => {
           peerConns.push(conn);
+          conn.on("close", () => {
+            peerConns = peerConns.filter(c => c !== conn);
+            onlinePlayers = onlinePlayers.filter(p => p.peerId !== conn.peer);
+            updateLobbyPlayers();
+            broadcastState({ type: "lobby", players: onlinePlayers });
+          });
           conn.on("data", data => {
             if (!data) return;
             if (data.type === "join") {
-              if (!onlinePlayers.some(p => p.name === data.name)) {
-                onlinePlayers.push({ name: data.name, isHost: false });
+              const pid = conn.peer || ("guest-" + Date.now());
+              const existing = onlinePlayers.find(p => p.peerId === pid);
+              if (!existing) {
+                const guestName = data.name && data.name.trim() ? data.name.trim() : `ఆటగాడు ${onlinePlayers.length + 1}`;
+                const finalName = onlinePlayers.some(p => p.name === guestName) ? `${guestName} (${onlinePlayers.length + 1})` : guestName;
+                onlinePlayers.push({ peerId: pid, name: finalName, isHost: false });
               }
               updateLobbyPlayers();
               broadcastState({ type: "lobby", players: onlinePlayers });
-              if (typeof showToast === "function") showToast(`${data.name} రూమ్‌లో జాయిన్ అయ్యారు!`);
+              if (typeof showToast === "function") showToast(`${data.name || "కొత్త ప్లేయర్"} రూమ్‌లో జాయిన్ అయ్యారు! (${onlinePlayers.length} మంది)`);
             } else if (data.type === "sync" && data.state) {
               G = data.state;
               if (typeof renderAll === "function") renderAll();
