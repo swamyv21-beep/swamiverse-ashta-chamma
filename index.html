@@ -6,7 +6,7 @@
   <meta name="theme-color" content="#7a4424" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-  <title>SwamiVerse Presents: అష్ట చెమ్మా V4 (No-Firebase Online Multiplayer)</title>
+  <title>SwamiVerse Presents: అష్ట చెమ్మా V5 (No-Firebase Online Multiplayer)</title>
   <link rel="manifest" href="manifest.json" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -168,6 +168,32 @@
     .btn-success { background: var(--success); color: #0c2b17; }
     .btn-danger { background: var(--danger); color: #fff; }
     .btn-sm { padding: 7px 12px; font-size: clamp(11px, 0.95vw, 14px); border-radius: 9px; }
+
+
+    .play-mode-tabs {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      margin: 12px 0 14px;
+    }
+    .play-mode-tab {
+      background: rgba(255,255,255,0.06);
+      border: 2px solid var(--card-border);
+      color: var(--text-main);
+      border-radius: 14px;
+      padding: 12px 10px;
+      text-align: center;
+      cursor: pointer;
+      font-family: inherit;
+      transition: all 0.2s;
+    }
+    .play-mode-tab strong { display: block; font-size: clamp(14px, 1.3vw, 17px); }
+    .play-mode-tab small { font-size: 11px; color: var(--text-muted); }
+    .play-mode-tab.active {
+      background: rgba(244,185,66,0.24);
+      border-color: var(--gold);
+      box-shadow: 0 0 0 2px rgba(244,185,66,0.28);
+    }
 
     .section-label { font-size: clamp(12px, 1.1vw, 16px); color: var(--gold); font-weight: 700; margin: 14px 0 8px; }
     .toggle-group { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 8px; }
@@ -444,7 +470,7 @@
     <div class="brand">
       <div class="brand-badge">అ</div>
       <div class="brand-text">
-        <h1>అష్ట చెమ్మా V4</h1>
+        <h1>అష్ట చెమ్మా V5</h1>
         <span>SwamiVerse • Mobile • Laptop • TV</span>
       </div>
     </div>
@@ -462,13 +488,28 @@
     <!-- Setup Screen -->
     <section id="setup-screen" class="card">
       <div class="setup-title">
-        <h2>స్వామి వర్స్ అష్ట చెమ్మా V4</h2>
+        <h2>స్వామి వర్స్ అష్ట చెమ్మా V5</h2>
         <p>మొబైల్ • ల్యాప్‌టాప్ • స్మార్ట్ TV ఫుల్-స్క్రీన్ & రిమోట్ కీబోర్డ్ సపోర్ట్</p>
       </div>
 
-      <div id="resume-grid" class="resume-grid"></div>
+      
+      <div class="play-mode-tabs" id="play-mode-tabs">
+        <button type="button" class="play-mode-tab active" data-playmode="offline">
+          <strong>🏠 ఆఫ్‌లైన్ (Offline)</strong>
+          <small>ఒకే ఫోన్ / AI తో ఆడు</small>
+        </button>
+        <button type="button" class="play-mode-tab" data-playmode="online">
+          <strong>🌐 ఆన్‌లైన్ (Online)</strong>
+          <small>రూమ్ కోడ్ ద్వారా స్నేహితులతో</small>
+        </button>
+      </div>
 
-      <div class="section-label">🌐 ఆన్‌లైన్ మల్టీప్లేయర్ (No Firebase — Direct Room Code)</div>
+      <div id="offline-section">
+        <div id="resume-grid" class="resume-grid"></div>
+      </div>
+
+      <div id="online-section" style="display:none;">
+<div class="section-label">🌐 ఆన్‌లైన్ మల్టీప్లేయర్ (No Firebase — Direct Room Code)</div>
       <div style="background:rgba(0,0,0,0.28); border:1.5px solid var(--gold); border-radius:14px; padding:12px; margin-bottom:14px;">
         <div id="online-status" style="font-size:12px; color:var(--text-muted); margin-bottom:8px;">
           📡 స్థితి: సిద్ధంగా ఉంది (రూమ్ క్రియేట్ లేదా జాయిన్ అవ్వండి — అకౌంట్/Firebase అవసరం లేదు)
@@ -494,7 +535,8 @@
       </div>
 
 
-      <div class="section-label">1. బోర్డ్ మోడ్ ఎంచుకోండి (Board Mode)</div>
+            </div>
+<div class="section-label">1. బోర్డ్ మోడ్ ఎంచుకోండి (Board Mode)</div>
       <div class="toggle-group" id="mode-group">
         <button class="opt-btn selected" data-mode="5">
           <strong>5×5 చిన్న అష్ట చెమ్మా</strong>
@@ -1008,7 +1050,7 @@
       renderTurnPanel();
       renderYards();
       renderLog();
-      document.getElementById('btn-undo').disabled = !undoSnapshot || G.winner !== null;
+      document.getElementById('btn-undo').disabled = !undoSnapshot || G.winner !== null || (typeof onlineRoomCode !== 'undefined' && onlineRoomCode && typeof myOnlineIndex !== 'undefined' && myOnlineIndex !== null && G.turn !== myOnlineIndex);
     }
 
     function renderBoard() {
@@ -1110,12 +1152,26 @@
       const rRes = document.getElementById('roll-result');
       const rSub = document.getElementById('roll-sub');
       if (G.lastRoll === null) {
-        rRes.textContent = 'గవ్వలు వేయండి';
-        rSub.textContent = '';
+        if (typeof onlineRoomCode !== "undefined" && onlineRoomCode && typeof myOnlineIndex !== "undefined" && myOnlineIndex !== null) {
+          if (G.turn === myOnlineIndex) {
+            rRes.textContent = '✨ మీ టర్న్!';
+            rSub.textContent = `మీరు P${myOnlineIndex + 1} — గవ్వలు వేయండి`;
+          } else {
+            rRes.textContent = '⏳ వేచి ఉండండి...';
+            rSub.textContent = `${p.name} (P${G.turn + 1}) గవ్వలు వేస్తున్నారు`;
+          }
+        } else {
+          rRes.textContent = 'గవ్వలు వేయండి';
+          rSub.textContent = '';
+        }
       } else {
         const meta = ROLL_META[G.lastRoll];
         rRes.textContent = `${meta.name} (${G.lastRoll})`;
-        rSub.textContent = G.waitingForMove ? 'కాయిన్ ఎంచుకుని కదపండి' : (meta.special ? 'మరో టర్న్ ఉంది!' : '');
+        if (typeof onlineRoomCode !== "undefined" && onlineRoomCode && typeof myOnlineIndex !== "undefined" && myOnlineIndex !== null && G.turn !== myOnlineIndex) {
+          rSub.textContent = `⏳ ${p.name} ఆడుతున్నారు... వేచి ఉండండి`;
+        } else {
+          rSub.textContent = G.waitingForMove ? '✨ మీ కాయిన్ ఎంచుకుని కదపండి' : (meta.special ? 'మరో టర్న్ ఉంది!' : '');
+        }
       }
 
       const sp = document.getElementById('streak-pills');
@@ -1191,6 +1247,16 @@
     }
 
     // ---------- Gameplay Logic ----------
+    function isMyTurnNow() {
+      if (!G) return false;
+      const p = G.players[G.turn];
+      if (!p || p.isAI) return false;
+      if (typeof onlineRoomCode !== "undefined" && onlineRoomCode && typeof myOnlineIndex !== "undefined" && myOnlineIndex !== null) {
+        return G.turn === myOnlineIndex;
+      }
+      return true;
+    }
+
     function canMoveToken(p, ti, roll) {
       if (!roll) return false;
       const pos = p.tokens[ti];
@@ -1207,6 +1273,7 @@
 
     function rollCowries() {
       if (!G || G.waitingForMove || G.winner !== null) return;
+      if (!isMyTurnNow()) { showToast('⏳ ఇప్పుడు మీ టర్న్ కాదు!'); return; }
       const p = G.players[G.turn];
       sfx.playCowrie();
 
@@ -1264,6 +1331,7 @@
 
     function quickAllEntry() {
       if (!G || !G.waitingForMove) return;
+      if (!isMyTurnNow()) { showToast('⏳ ఇప్పుడు మీ టర్న్ కాదు!'); return; }
       const p = G.players[G.turn];
       const allow = getEntryCount(G.mode, G.lastRoll);
       const yardIdxs = [];
@@ -1282,6 +1350,7 @@
 
     function moveToken(ti) {
       if (!G || !G.waitingForMove) return;
+      if (!isMyTurnNow()) { showToast('⏳ ఇప్పుడు మీ టర్న్ కాదు!'); return; }
       const p = G.players[G.turn];
       if (!canMoveToken(p, ti, G.lastRoll)) return;
 
@@ -1881,5 +1950,39 @@
     }
   </script>
 
+<script>
+    // ---------- Online / Offline Section Switcher ----------
+    function setPlayModeSection(mode) {
+      const offlineSec = document.getElementById("offline-section");
+      const onlineSec = document.getElementById("online-section");
+      const btnStart = document.getElementById("btn-start");
+      const aiGroup = document.getElementById("ai-diff-group");
+      const aiLabel = aiGroup ? aiGroup.previousElementSibling : null;
+
+      document.querySelectorAll("#play-mode-tabs .play-mode-tab").forEach(btn => {
+        btn.classList.toggle("active", btn.dataset.playmode === mode);
+      });
+
+      if (mode === "online") {
+        if (offlineSec) offlineSec.style.display = "none";
+        if (onlineSec) onlineSec.style.display = "block";
+        if (btnStart) btnStart.style.display = "none";
+        if (aiGroup) aiGroup.style.display = "none";
+        if (aiLabel) aiLabel.style.display = "none";
+      } else {
+        if (offlineSec) offlineSec.style.display = "block";
+        if (onlineSec) onlineSec.style.display = "none";
+        if (btnStart) btnStart.style.display = "inline-block";
+        if (aiGroup) aiGroup.style.display = "grid";
+        if (aiLabel) aiLabel.style.display = "block";
+      }
+    }
+
+    document.addEventListener("DOMContentLoaded", () => {
+      document.querySelectorAll("#play-mode-tabs .play-mode-tab").forEach(btn => {
+        btn.addEventListener("click", () => setPlayModeSection(btn.dataset.playmode));
+      });
+    });
+</script>
 </body>
 </html>
